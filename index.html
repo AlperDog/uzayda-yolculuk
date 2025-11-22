@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uzayda Yolculuk: Mesafe Tahmin Oyunu</title>
+    <!-- MathJax for LaTeX rendering -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Tailwind CSS CDN --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font --><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the space theme and font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0d0a1b; /* Deep space blue/black */
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Background star effect (simple radial gradient for depth) */
+        .space-bg {
+            background-image: 
+                linear-gradient(rgba(13, 10, 27, 0.8), rgba(13, 10, 27, 0.8)),
+                url('images/space-background.jpg'); /* Uzay arka plan görseli */
+            background-size: cover;
+            background-position: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Card styles */
+        .game-card {
+            background-color: rgba(22, 20, 36, 0.9); /* Slightly transparent dark card */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 90%;
+            width: 700px;
+            min-height: 500px;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            border: 1px solid #4a3a6b;
+            transition: all 0.3s ease;
+        }
+
+        /* Custom Button Styling */
+        .btn-primary {
+            background-color: #5d4a9f; /* Purple */
+            color: #ffffff;
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+        .btn-primary:hover {
+            background-color: #7a68b5;
+            transform: translateY(-1px);
+        }
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        /* Spinning Wheel/Quiz Container */
+        #wheel-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 150px;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        /* Simple spinning effect using CSS for demonstration */
+        .spinner-item {
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 1rem;
+            background-color: #3b2b5c;
+            border-radius: 0.5rem;
+            width: 300px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 0 15px rgba(93, 74, 159, 0.5);
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.1s ease-in-out; /* Görsel geçiş efekti */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .spinner-item span {
+            background-color: rgba(0,0,0,0.5); /* Metnin okunabilirliği için */
+            padding: 0.5rem 1rem;
+            border-radius: 0.3rem;
+        }
+
+        /* Quiz options grid */
+        .options-grid > button {
+            background-color: #2c2541;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            transition: background-color 0.2s, border 0.2s;
+            border: 2px solid transparent;
+            cursor: pointer;
+            word-break: break-word;
+        }
+        .options-grid > button:hover {
+            background-color: #3b335c;
+            border-color: #9f91d0;
+        }
+
+        /* Styling for selected option */
+        .options-grid > button.selected {
+            border-color: #fca311; /* Bright orange/yellow highlight */
+            background-color: #4a3a6b;
+        }
+
+        /* Number formatting styles */
+        .number-formatted sup {
+            font-size: 0.75em;
+            vertical-align: super;
+        }
+        .number-readable {
+            font-size: 0.85em;
+            color: #9ca3af;
+            font-weight: normal;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="space-bg"></div>
+
+    <div id="game-container" class="game-card">
+
+        <!-- All screen content will be injected here by JavaScript --><div id="screen-content"></div>
+
+        <!-- Hidden Modal for Confirmation/Alerts (Since alert() is forbidden) --><div id="app-modal" class="fixed inset-0 bg-black bg-opacity-75 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-gray-800 p-6 rounded-xl w-full max-w-sm border border-gray-600">
+                <h3 id="modal-title" class="text-xl font-bold mb-4 text-yellow-400">Başlık</h3>
+                <p id="modal-message" class="text-gray-200 mb-6"></p>
+                <button onclick="document.getElementById('app-modal').classList.add('hidden')"
+                        class="w-full btn-primary bg-yellow-600 hover:bg-yellow-700">Tamam</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bu proje artık harici veritabanı bağlantısı veya kullanıcı oturumu gerektirmez. -->
+    <script>
+        // Data Set, Global State ve Core Logic
+
+        const CELESTIAL_OBJECTS = [
+            { name: "Merkür", type: "Gezegen", distanceLY: 0.000006, description: "Güneş Sistemi'nin en yakın gezegeni, yüzeyinde büyük sıcaklık farkları vardır.", image: 'images/mercury.jpg' },
+            { name: "Venüs", type: "Gezegen", distanceLY: 0.000011, description: "Güneş Sistemi'nin en sıcak gezegeni, yoğun atmosferi sera etkisi yaratır.", image: 'images/venus.jpg' },
+            { name: "Mars", type: "Gezegen", distanceLY: 0.000016, description: "Güneş Sistemi'nin dördüncü gezegeni ve Kızıl Gezegen olarak bilinir.", image: 'images/mars.jpg' },
+            { name: "Jüpiter", type: "Gezegen", distanceLY: 0.000084, description: "Güneş Sistemi'nin en büyük gezegeni, devasa bir gaz devi.", image: 'images/jupiter.jpg' },
+            { name: "Satürn", type: "Gezegen", distanceLY: 0.00015, description: "Ünlü halka sistemiyle tanınan gaz devi gezegen.", image: 'images/saturn.jpg' },
+            { name: "Uranüs", type: "Gezegen", distanceLY: 0.000303, description: "Yan yatmış ekseniyle diğer gezegenlerden farklı olan buz devi.", image: 'images/uranus.jpg' },
+            { name: "Neptün", type: "Gezegen", distanceLY: 0.000476, description: "Güneş Sistemi'nin en uzak gezegeni, mavi renkli buz devi.", image: 'images/neptune.jpg' },
+            { name: "Pluto", type: "Gezegen", distanceLY: 0.000624, description: "Cüce gezegen olarak sınıflandırılan, Güneş Sistemi'nin en uzak cisimlerinden biri.", image: 'images/pluto.jpg' },
+            { name: "Orion Bulutsusu (M42)", type: "Bulutsu", distanceLY: 1344, description: "Dünya'ya en yakın büyük yıldız oluşum bölgesi, çıplak gözle görülebilir.", image: 'images/orion-nebula.jpg' },
+            { name: "Yüzük Bulutsusu (M57)", type: "Bulutsu", distanceLY: 2300, description: "Halka şeklindeki gezegensel bulutsu, ölen bir yıldızın dış katmanları.", image: 'images/ring-nebula.jpg' },
+            { name: "Büyük Macellan Bulutu", type: "Galaksi", distanceLY: 163000, description: "Samanyolu'na en yakın uydu galaksi ve düzensiz bir yapısı vardır.", image: 'images/large-magellanic-cloud.jpg' },
+            { name: "Andromeda (M31)", type: "Galaksi", distanceLY: 2537000, description: "Samanyolu'na yaklaşan en büyük galaksi, gelecekte çarpışacaklar.", image: 'images/andromeda.jpg' },
+            { name: "Üçgen Galaksisi (M33)", type: "Galaksi", distanceLY: 3000000, description: "Yerel Grup'taki üçüncü büyük galaksi, birçok genç yıldız içerir.", image: 'images/triangulum.jpg' },
+            { name: "Girdap Galaksisi (M51)", type: "Galaksi", distanceLY: 23000000, description: "Mükemmel sarmal yapısıyla ünlü, küçük bir galaksi ile etkileşim halinde.", image: 'images/whirlpool-galaxy.jpg' },
+            { name: "Sombrero Galaksisi (M104)", type: "Galaksi", distanceLY: 29000000, description: "Şapka şekilli sarmal galaksi, belirgin bir toz şeridi vardır.", image: 'images/sombrero-galaxy.jpg' },
+            { name: "NGC 4631 (Balina)", type: "Galaksi", distanceLY: 30000000, description: "Kenarından görülen sarmal galaksi, bir balinayı andıran şekliyle bilinir.", image: 'images/whale-galaxy.jpg' },
+            { name: "Pleiades (Ülker)", type: "Küme", distanceLY: 444, description: "Yakınımızdaki açık yıldız kümesi, yedi kız kardeş olarak da bilinir.", image: 'images/pleiades.jpg' },
+            { name: "Sirius", type: "Yıldız", distanceLY: 8.6, description: "Gökyüzünün en parlak yıldızı ve Canis Major takımyıldızının bir parçasıdır.", image: 'images/sirius.jpg' },
+            { name: "Proxima Centauri", type: "Yıldız", distanceLY: 4.24, description: "Güneş'e en yakın yıldız, bir kırmızı cücedir ve yaşanabilir bölgede gezegenleri olabilir.", image: 'images/proxima-centauri.jpg' },
+            { name: "Kartal Bulutsusu (M16)", type: "Bulutsu", distanceLY: 7000, description: "Ünlü \"Yaratılış Sütunları\"nı içerir, yeni yıldızların doğduğu bir bölge.", image: 'images/eagle-nebula.jpg' },
+            { name: "At Başı Bulutsusu", type: "Bulutsu", distanceLY: 1500, description: "Avcı Takımyıldızı'nda bulunan ünlü bir koyu bulutsu, at başına benzerliğiyle meşhurdur.", image: 'images/horsehead-nebula.jpg' },
+            { name: "Messier 87", type: "Galaksi", distanceLY: 53500000, description: "Başak Süperkümesi'nin dev eliptik galaksisi, merkezinde dev bir kara delik barındırır.", image: 'images/messier-87.jpg' },
+            { name: "Centaurus A", type: "Galaksi", distanceLY: 12000000, description: "Yakınımızdaki aktif bir galaksi, radyo dalgaları yayan güçlü bir jet üretir.", image: 'images/centaurus-a.jpg' },
+            { name: "Bode'nin Galaksisi (M81)", type: "Galaksi", distanceLY: 12000000, description: "Büyük ve parlak bir sarmal galaksi, iyi tanımlanmış kolları vardır.", image: 'images/bode-galaxy.jpg' },
+            { name: "Herkül Kümesi (M13)", type: "Küme", distanceLY: 22200, description: "Kuzey yarımkürenin en iyi bilinen küresel yıldız kümelerinden biridir.", image: 'images/hercules-cluster.jpg' },
+            { name: "3C 273", type: "Kuasar", distanceLY: 2443000000, description: "Gökyüzündeki en parlak kuasarlardan biri, çok uzak ve enerjiktir.", image: 'images/3c273-quasar.jpg' }
+        ];
+
+        // Sabitler
+        const LY_TO_METERS = 9.461e15; // 1 Işık Yılı (metre)
+        const AU_TO_METERS = 1.496e11; // 1 Astronomi Birimi (metre)
+        const CAR_SPEED_KPH = 100; // 100 km/saat
+        const KM_IN_A_LY = LY_TO_METERS / 1000;
+        const FOOTBALL_FIELD_LENGTH_M = 100; // Standart futbol sahası (metre)
+
+        // Global Oyun Durumu
+        window.gameState = {
+            currentScreen: 'welcome',
+            currentObject: null,
+            correctAnswer: null,
+            selectedOption: null,
+            isWheelSpinning: false,
+            wheelInterval: null,
+            wheelTimeout: null,
+        };
+
+        // --- Yardımcı Fonksiyonlar ---
+
+        /**
+         * Türkçe sayı okunuşu için yardımcı fonksiyon
+         * @param {number} num
+         * @returns {string} Sayının Türkçe okunuşu
+         */
+        function numberToTurkish(num) {
+            if (num === 0) return "sıfır";
+            
+            const absNum = Math.abs(num);
+            
+            // Çok küçük sayılar (0.0001'den küçük)
+            if (absNum < 0.0001) {
+                const exp = Math.floor(Math.log10(absNum));
+                const mantissa = (num / Math.pow(10, exp)).toFixed(2);
+                return `${mantissa.replace('.', ' virgül ')} çarpı on üssü ${exp}`;
+            }
+            
+            // Küçük ondalıklı sayılar
+            if (absNum < 1 && absNum > 0.0001) {
+                const str = num.toFixed(6).replace(/\.?0+$/, '');
+                const parts = str.split('.');
+                if (parts.length === 2) {
+                    const integerPart = parseInt(parts[0]);
+                    const decimalPart = parts[1];
+                    // Sıfırları atla ve okunabilir hale getir
+                    let trimmedDecimal = decimalPart.replace(/^0+/, '');
+                    if (trimmedDecimal === '') trimmedDecimal = '0';
+                    
+                    // Örneğin: 0.000016 -> "sıfır virgül sıfır sıfır sıfır sıfır bir altı"
+                    // Daha iyi: "sıfır virgül on altı mikro" gibi
+                    const decimalNum = parseInt(trimmedDecimal);
+                    if (integerPart === 0) {
+                        return `sıfır virgül ${decimalPart.split('').join(' ')}`;
+                    }
+                    return `${readNumber(integerPart)} virgül ${decimalPart.split('').join(' ')}`;
+                }
+                return readNumber(parseInt(str));
+            }
+            
+            // Tam sayılar
+            return readNumber(Math.round(absNum));
+        }
+        
+        /**
+         * Tam sayıyı Türkçe'ye çevirir
+         * @param {number} num
+         * @returns {string}
+         */
+        function readNumber(num) {
+            if (num === 0) return "sıfır";
+            if (num < 0) return "eksi " + readNumber(-num);
+            
+            const ones = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
+            const tens = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"];
+            const hundreds = ["", "yüz", "iki yüz", "üç yüz", "dört yüz", "beş yüz", "altı yüz", "yedi yüz", "sekiz yüz", "dokuz yüz"];
+            
+            if (num < 10) return ones[num];
+            if (num < 100) {
+                const ten = Math.floor(num / 10);
+                const one = num % 10;
+                return tens[ten] + (one > 0 ? " " + ones[one] : "");
+            }
+            if (num < 1000) {
+                const hundred = Math.floor(num / 100);
+                const remainder = num % 100;
+                return hundreds[hundred] + (remainder > 0 ? " " + readNumber(remainder) : "");
+            }
+            if (num < 1000000) {
+                const thousand = Math.floor(num / 1000);
+                const remainder = num % 1000;
+                const thousandText = thousand === 1 ? "bin" : readNumber(thousand) + " bin";
+                return thousandText + (remainder > 0 ? " " + readNumber(remainder) : "");
+            }
+            if (num < 1000000000) {
+                const million = Math.floor(num / 1000000);
+                const remainder = num % 1000000;
+                const millionText = million === 1 ? "bir milyon" : readNumber(million) + " milyon";
+                return millionText + (remainder > 0 ? " " + readNumber(remainder) : "");
+            }
+            if (num < 1000000000000) {
+                const billion = Math.floor(num / 1000000000);
+                const remainder = num % 1000000000;
+                const billionText = billion === 1 ? "bir milyar" : readNumber(billion) + " milyar";
+                return billionText + (remainder > 0 ? " " + readNumber(remainder) : "");
+            }
+            
+            // Çok büyük sayılar için bilimsel gösterim
+            const exp = Math.floor(Math.log10(num));
+            const mantissa = (num / Math.pow(10, exp)).toFixed(2);
+            return `${mantissa.replace('.', ' virgül ')} çarpı on üssü ${exp}`;
+        }
+
+        /**
+         * Sayıyı düzgün formatlanmış şekilde ve okunuşuyla birlikte döndürür.
+         * @param {number} num
+         * @returns {string} Formatlanmış sayı ve okunuşu
+         */
+        function formatNumber(num) {
+            if (num === 0) return "0 <span class='text-gray-400 text-sm'>(sıfır)</span>";
+            
+            const absNum = Math.abs(num);
+            let formatted, readable;
+            
+            // Çok büyük veya çok küçük sayılar için bilimsel gösterim
+            if (absNum >= 1e6 || absNum < 1e-4) {
+                const exp = Math.floor(Math.log10(absNum));
+                const mantissa = Math.abs(num / Math.pow(10, exp)).toFixed(2);
+                const sign = num < 0 ? '-' : '';
+                // Daha okunabilir format: 5.35 × 10⁸ şeklinde
+                formatted = `${sign}${mantissa} × 10<sup>${exp}</sup>`;
+                readable = numberToTurkish(num);
+            } 
+            // Küçük ondalıklı sayılar
+            else if (absNum < 1) {
+                const str = num.toFixed(6).replace(/\.?0+$/, '');
+                formatted = str;
+                readable = numberToTurkish(num);
+            }
+            // Normal sayılar - binlik ayraçlı
+            else {
+                formatted = num.toLocaleString('tr-TR', { 
+                    maximumFractionDigits: 2,
+                    minimumFractionDigits: 0
+                });
+                readable = numberToTurkish(num);
+            }
+            
+            return `<span class="number-formatted">${formatted}</span> <span class='number-readable'>(${readable})</span>`;
+        }
+
+        /**
+         * Işık yılını metreye çevirir.
+         * @param {number} ly Işık Yılı
+         * @returns {string} Metre cinsinden formatlanmış değer
+         */
+        function lyToMeters(ly) {
+            const meters = ly * LY_TO_METERS;
+            return formatNumber(meters);
+        }
+
+        /**
+         * Işık yılını Dünya-Güneş uzaklığı (AU) katına çevirir.
+         * @param {number} ly Işık Yılı
+         * @returns {string} AU katı olarak formatlanmış değer
+         */
+        function lyToAU(ly) {
+            const au = (ly * LY_TO_METERS) / AU_TO_METERS;
+            return formatNumber(au);
+        }
+
+        /**
+         * Işık yılını futbol sahası sayısına çevirir.
+         * @param {number} ly Işık Yılı
+         * @returns {string} Futbol sahası sayısı
+         */
+        function lyToFootballFields(ly) {
+            const fields = (ly * LY_TO_METERS) / FOOTBALL_FIELD_LENGTH_M;
+            return formatNumber(fields);
+        }
+
+        /**
+         * Işık yılını 100 km/s hızla seyahat süresine (yıl) çevirir.
+         * @param {number} ly Işık Yılı
+         * @returns {string} Yıl cinsinden süre (B)
+         */
+        function lyToCarYears(ly) {
+            const distanceKM = ly * KM_IN_A_LY;
+            const hours = distanceKM / CAR_SPEED_KPH;
+            const years = hours / (24 * 365.25); // Basit yıl hesabı
+            return formatNumber(years);
+        }
+
+        /**
+         * Özel modal gösterimi
+         */
+        function showModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('app-modal').classList.remove('hidden');
+        }
+
+
+        // --- Ekranları Çizen Fonksiyonlar ---
+
+        function renderWelcomeScreen() {
+            gameState.currentScreen = 'welcome';
+            const html = `
+                <div class="text-center p-8">
+                    <h1 class="text-5xl font-extrabold text-white mb-4">
+                        <span class="text-yellow-400">🚀</span> Uzayda Yolculuk
+                    </h1>
+                    <p class="text-2xl font-light text-gray-300 mb-8">
+                        Mesafe Tahmin Oyunu
+                    </p>
+                    <p class="text-lg text-indigo-300 mb-6">
+                        Projemize hoş geldiniz! Bu uygulamada 26 farklı gök cismi (galaksi, gezegen, bulutsu, yıldız) hakkında uzaklık ve büyüklük bilgileri bulunmaktadır.
+                    </p>
+
+                    <button onclick="showScreen('game')" class="btn-primary text-xl">
+                        👉 Quizi Başlat
+                    </button>
+                    
+                </div>
+            `;
+            document.getElementById('screen-content').innerHTML = html;
+            renderMathJax();
+        }
+
+        function renderGameScreen() {
+            gameState.currentScreen = 'game';
+            gameState.selectedOption = null;
+            gameState.currentObject = null;
+            gameState.correctAnswer = null;
+
+            const html = `
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold text-indigo-300 mb-4">Hangi Cisim Çıkacak?</h2>
+                    
+                    <!-- Çarkıfelek Mekanizması --><div id="wheel-container">
+                        <div id="spinner-display" class="spinner-item">
+                            <span>Dönmeye Hazır...</span>
+                        </div>
+                    </div>
+                    
+                    <button id="start-spin-btn" onclick="startSpin()" class="btn-primary mb-10">
+                        Çarkı Döndür
+                    </button>
+
+                    <!-- Trivia Bölümü (Gizli) --><div id="trivia-section" class="hidden p-4 bg-purple-900 bg-opacity-70 rounded-lg mb-8 mx-auto max-w-md">
+                        <h4 class="text-xl font-bold text-yellow-300 mb-2">İlginç Bilgi!</h4>
+                        <p id="trivia-text" class="text-gray-200 italic"></p>
+                    </div>
+
+                    <!-- Quiz Bölümü (Başlangıçta Gizli) --><div id="quiz-section" class="hidden">
+                        <h3 class="text-xl font-semibold text-yellow-400 mb-6">
+                            Soru: <span id="question-text"></span>
+                        </h3>
+                        
+                        <div id="options-grid" class="options-grid grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                            <!-- Seçenekler buraya JS ile yüklenecek --></div>
+
+                        <button id="answer-btn" onclick="checkAnswer()" class="btn-primary bg-green-600 hover:bg-green-700 w-full" disabled>
+                            Cevapla
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('screen-content').innerHTML = html;
+        }
+
+        function renderResultScreen(isCorrect) {
+            gameState.currentScreen = 'result';
+            const obj = gameState.currentObject;
+            const actualDistance = gameState.correctAnswer;
+            const ly = actualDistance;
+
+            // Hesaplamalar
+            const metersText = lyToMeters(ly);
+            const auText = lyToAU(ly);
+            const fieldsText = lyToFootballFields(ly);
+            const carYearsText = lyToCarYears(ly);
+
+            const feedbackClass = isCorrect ? 'text-green-400' : 'text-red-400';
+            const feedbackText = isCorrect ? "🎉 Tebrikler! Doğru cevap!" : `Yanlış cevap. Doğru uzaklık: ${formatNumber(actualDistance)} Işık Yılı`;
+            
+            const html = `
+                <div class="text-center p-4">
+                    <h2 class="text-4xl font-extrabold text-white mb-2">Tahmin Sonucu</h2>
+                    <p class="text-2xl font-semibold ${feedbackClass} mb-4">${feedbackText}</p>
+                    
+                    <!-- Bilgi Kartı --><div class="bg-gray-800 p-6 rounded-xl border border-indigo-500 shadow-2xl">
+                        <h3 class="text-3xl font-bold text-yellow-400 mb-2">${obj.name}</h3>
+                        <p class="text-gray-300 italic mb-4">${obj.description}</p>
+                        
+                        <!-- Gök Cismine ait görsel --><div class="h-48 bg-cover bg-center rounded-lg mb-6 border-2 border-indigo-500" 
+                             style="background-image: url('${obj.image}')">
+                            <!-- Image will be displayed as background --></div>
+
+                        <!-- Gerçek Mesafe Dönüşümleri --><div class="text-left space-y-3">
+                            <p class="text-lg font-bold text-white border-b border-gray-600 pb-1">Gerçek Mesafe Analizi:</p>
+                            
+                            <p><strong>Işık Yılı Cinsinden:</strong> <span class="text-yellow-300">${formatNumber(actualDistance)} Işık Yılı</span></p>
+                            
+                            <p><strong>Metre Cinsinden:</strong> <span class="text-orange-300">${metersText}</span> metre</p>
+                            
+                            <p><strong>Dünya-Güneş Katı (AU):</strong> Dünya-Güneş arasındaki mesafenin ($1 \\text{ AU}$) yaklaşık <span class="text-orange-300">${auText}</span> katıdır.</p>
+                            
+                            <p><strong>Futbol Sahası Karşılığı:</strong> Bu uzaklık, art arda dizilmiş yaklaşık <span class="text-orange-300">${fieldsText}</span> adet standart futbol sahası uzunluğuna eşittir.</p>
+                            
+                            <p><strong>Otomobil Seyahati:</strong> Saatte $100 \\text{ km}$ hızla hiç durmadan giden bir otomobil ile bu mesafeyi kat etmek yaklaşık <span class="text-orange-300">${carYearsText}</span> yıl sürer.</p>
+                        </div>
+                    </div>
+
+                    <button onclick="showScreen('welcome')" class="btn-primary bg-indigo-600 hover:bg-indigo-700 mt-8">
+                        ↩️ Ana Menüye Dön
+                    </button>
+                </div>
+            `;
+            document.getElementById('screen-content').innerHTML = html;
+            // Result ekranında LaTeX formüller olduğu için MathJax render'ı gecikmeli yap
+            setTimeout(renderMathJax, 100);
+        }
+
+        // --- Oyun Akışı ve Mantığı ---
+
+        /**
+         * Çarkıfelek animasyonunu başlatır
+         */
+        function startSpin() {
+            if (gameState.isWheelSpinning) {
+                stopSpin();
+                return;
+            }
+
+            // Trivia bölümünü gizle
+            document.getElementById('trivia-section').classList.add('hidden');
+
+            gameState.isWheelSpinning = true;
+            const startSpinBtn = document.getElementById('start-spin-btn');
+            startSpinBtn.textContent = 'Durdur';
+            startSpinBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+            startSpinBtn.classList.remove('bg-purple-600', 'hover:bg-purple-700');
+            
+            const display = document.getElementById('spinner-display');
+            let index = 0;
+
+            // Çarkı hızlı döndürme
+            gameState.wheelInterval = setInterval(() => {
+                const currentObject = CELESTIAL_OBJECTS[index];
+                display.innerHTML = `<span>${currentObject.name}</span>`;
+                display.style.backgroundImage = `url('${currentObject.image}')`;
+                index = (index + 1) % CELESTIAL_OBJECTS.length;
+            }, 50);
+
+            // 3 saniye sonra otomatik durdurma (max 5 saniye)
+            const autoStopDuration = 3000 + Math.random() * 2000;
+            gameState.wheelTimeout = setTimeout(stopSpin, autoStopDuration);
+        }
+
+        /**
+         * Çarkıfelek animasyonunu durdurur ve quizi hazırlar
+         */
+        function stopSpin() {
+            if (!gameState.isWheelSpinning) return;
+
+            clearInterval(gameState.wheelInterval);
+            clearTimeout(gameState.wheelTimeout);
+            
+            const randomIndex = Math.floor(Math.random() * CELESTIAL_OBJECTS.length);
+            const selectedObject = CELESTIAL_OBJECTS[randomIndex];
+            gameState.currentObject = selectedObject;
+            gameState.correctAnswer = selectedObject.distanceLY;
+            gameState.isWheelSpinning = false;
+
+            const display = document.getElementById('spinner-display');
+            display.innerHTML = `<span>${selectedObject.name}</span>`;
+            display.style.backgroundImage = `url('${selectedObject.image}')`;
+            
+            const startSpinBtn = document.getElementById('start-spin-btn');
+            startSpinBtn.classList.add('hidden');
+
+            // Trivia gösterme
+            document.getElementById('trivia-text').textContent = selectedObject.description;
+            document.getElementById('trivia-section').classList.remove('hidden');
+
+            // 1 saniye sonra quiz'i hazırla ve göster
+            setTimeout(() => {
+                prepareQuiz(selectedObject);
+                document.getElementById('quiz-section').classList.remove('hidden');
+            }, 1000);
+        }
+
+        /**
+         * Seçenekleri hazırlar ve gösterir
+         */
+        function prepareQuiz(obj) {
+            document.getElementById('question-text').textContent = 
+                `Seçilen gök cismi olan ${obj.name}'nın Dünya'ya olan yaklaşık uzaklığı nedir? (Işık Yılı)`;
+
+            const correctValue = obj.distanceLY;
+            let options = new Set([correctValue]);
+
+            // Yanlış şıklar oluşturma mantığı
+            while (options.size < 4) {
+                let wrongOption;
+                const type = Math.floor(Math.random() * 3); // 0: Çarpan, 1: Bölen, 2: Başka cismin uzaklığı
+                
+                if (type === 0) {
+                    // Gerçek uzaklığın katı
+                    const multiplier = Math.pow(10, Math.floor(Math.random() * 4) + 1); // 10, 100, 1000, 10000
+                    wrongOption = correctValue * multiplier;
+                } else if (type === 1) {
+                    // Gerçek uzaklığın böleni
+                    const divisor = Math.pow(10, Math.floor(Math.random() * 4) + 1);
+                    wrongOption = correctValue / divisor;
+                } else {
+                    // Başka bir cismin uzaklığı
+                    const randomOtherObject = CELESTIAL_OBJECTS[Math.floor(Math.random() * CELESTIAL_OBJECTS.length)];
+                    if (randomOtherObject.distanceLY !== correctValue) {
+                        wrongOption = randomOtherObject.distanceLY;
+                    } else {
+                        continue; // Aynı cisimden kaçın
+                    }
+                }
+                
+                // Yuvarlama ve formatlama
+                let formattedOption;
+                if (wrongOption < 1 && wrongOption > 1e-4) {
+                    // Küçük değerleri 6 ondalık basamağa yuvarla
+                    formattedOption = parseFloat(wrongOption.toFixed(6));
+                } else if (wrongOption < 1000 && wrongOption >= 1) {
+                    // Orta değerleri tam sayıya yuvarla
+                    formattedOption = Math.round(wrongOption);
+                } else if (wrongOption >= 1e6) {
+                    // Büyük değerleri en yakın 1000'liğe yuvarla
+                    formattedOption = Math.round(wrongOption / 1000) * 1000;
+                } else if (wrongOption >= 1000 && wrongOption < 1e6) {
+                    // 1000 ile 1 milyon arası için tam sayıya yuvarla
+                     formattedOption = Math.round(wrongOption);
+                } else {
+                    formattedOption = wrongOption; // Çok küçük veya çok büyük sayılar için ham bırak
+                }
+
+                // Sıfır veya negatif olmamasını sağla ve doğru cevaptan yeterince farklı olmasını sağla
+                if (formattedOption > 0 && Math.abs(formattedOption - correctValue) / correctValue > 0.05) {
+                    options.add(formattedOption);
+                }
+            }
+            
+            let finalOptions = Array.from(options);
+            // Şıkları karıştır
+            finalOptions.sort(() => Math.random() - 0.5); 
+
+            // Şıkları ekrana bas
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = finalOptions.map(opt => `
+                <button data-value="${opt}" onclick="selectOption(this)">
+                    ${formatNumber(opt)} Işık Yılı
+                </button>
+            `).join('');
+            
+             // Seçim yapılana kadar Cevapla butonunu devre dışı bırak
+            document.getElementById('answer-btn').disabled = true;
+        }
+
+        /**
+         * Kullanıcının şıkkı seçmesini sağlar
+         * @param {HTMLElement} element Tıklanan buton
+         */
+        function selectOption(element) {
+            const options = document.querySelectorAll('#options-grid button');
+            options.forEach(btn => btn.classList.remove('selected'));
+            element.classList.add('selected');
+            gameState.selectedOption = parseFloat(element.getAttribute('data-value'));
+            document.getElementById('answer-btn').disabled = false;
+        }
+
+        /**
+         * Cevabı kontrol eder ve sonuç ekranını gösterir
+         */
+        function checkAnswer() {
+            if (gameState.selectedOption === null) {
+                showModal("Uyarı", "Lütfen bir cevap seçiniz!");
+                return;
+            }
+
+            const isCorrect = gameState.selectedOption === gameState.correctAnswer;
+
+            renderResultScreen(isCorrect);
+        }
+
+        /**
+         * MathJax render işlemini tetikler
+         */
+        function renderMathJax() {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise().catch(function (err) {
+                    console.error('MathJax render hatası:', err);
+                });
+            }
+        }
+
+        // --- Ana Yönlendirme Fonksiyonu ---
+
+        window.showScreen = (screenName) => {
+            switch (screenName) {
+                case 'welcome':
+                    renderWelcomeScreen();
+                    break;
+                case 'game':
+                    renderGameScreen();
+                    break;
+                case 'result':
+                    // Bu fonksiyon checkAnswer tarafından çağrılmalı, doğrudan değil
+                    console.error("Result ekranı doğrudan çağrılmamalıdır.");
+                    break;
+                default:
+                    renderWelcomeScreen();
+            }
+        }
+
+        // Uygulama yüklenir yüklenmez karşılama ekranını göster
+        window.onload = () => {
+            window.showScreen('welcome');
+        };
+
+    </script>
+</body>
+</html>
