@@ -59,6 +59,3 @@ Görselleri şu kaynaklardan bulabilirsiniz:
 - Hubble Space Telescope Gallery (https://hubblesite.org/images/gallery)
 - European Southern Observatory (https://www.eso.org/public/images/)
 - Wikipedia Commons (https://commons.wikimedia.org/)
-
-**Not**: Görselleri kullanmadan önce telif hakkı ve kullanım lisanslarını kontrol edin.
-

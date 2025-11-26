@@ -422,10 +422,74 @@
                         Projemize hoş geldiniz! Bu uygulamada 26 farklı gök cismi (galaksi, gezegen, bulutsu, yıldız) hakkında uzaklık ve büyüklük bilgileri bulunmaktadır.
                     </p>
 
-                    <button onclick="showScreen('game')" class="btn-primary text-xl">
+                    <button onclick="showScreen('game')" class="btn-primary text-xl mb-4">
                         👉 Quizi Başlat
                     </button>
                     
+                    <div class="mt-8 pt-4 border-t border-gray-600">
+                        <button onclick="showScreen('about')" class="text-xs text-gray-500 hover:text-indigo-400 transition-colors underline">
+                            Projeyi Nasıl Yaptık ve Hangi Teknolojileri Kullandık?
+                        </button>
+                    </div>
+                    
+                </div>
+            `;
+            document.getElementById('screen-content').innerHTML = html;
+            renderMathJax();
+        }
+
+        function renderAboutScreen() {
+            gameState.currentScreen = 'about';
+            const html = `
+                <div class="text-center p-6">
+                    <h2 class="text-3xl font-extrabold text-white mb-6">
+                        <span class="text-yellow-400">📚</span> Projeyi Nasıl Yaptık?
+                    </h2>
+                    
+                    <div class="text-left space-y-6 max-w-2xl mx-auto">
+                        <div class="bg-gray-800 p-5 rounded-xl border border-indigo-500">
+                            <h3 class="text-xl font-bold text-yellow-400 mb-3">🎯 Projemiz Ne Hakkında?</h3>
+                            <p class="text-gray-300 mb-2">
+                                Bu proje, gök cisimlerinin uzaklıklarını öğrenmek için yapılmış bir quiz oyunudur. Merkür'den Andromeda Galaksisi'ne kadar 26 farklı gök cismi hakkında bilgi öğrenebilirsiniz.
+                            </p>
+                        </div>
+
+                        <div class="bg-gray-800 p-5 rounded-xl border border-indigo-500">
+                            <h3 class="text-xl font-bold text-yellow-400 mb-3">🛠️ Hangi Teknolojileri Kullandık?</h3>
+                            <div class="space-y-3 text-gray-300">
+                                <p><strong class="text-indigo-300">HTML:</strong> Web sayfasının yapısını oluşturmak için kullandık. Tıpkı bir binanın temeli gibi!</p>
+                                <p><strong class="text-indigo-300">CSS:</strong> Sayfanın güzel görünmesi için renkler, yazı tipleri ve düzenleri ayarladık. Uzay temalı bir tasarım yaptık!</p>
+                                <p><strong class="text-indigo-300">JavaScript:</strong> Oyunun çalışmasını sağladık. Çarkın dönmesi, soruların gelmesi ve cevapların kontrol edilmesi gibi her şey JavaScript ile yapıldı.</p>
+                                <p><strong class="text-indigo-300">Tailwind CSS:</strong> Daha hızlı ve kolay tasarım yapmak için hazır CSS stilleri kullandık.</p>
+                                <p><strong class="text-indigo-300">MathJax:</strong> Bilimsel sayıları (10⁸ gibi) güzel göstermek için matematik kütüphanesi kullandık.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-800 p-5 rounded-xl border border-indigo-500">
+                            <h3 class="text-xl font-bold text-yellow-400 mb-3">💡 Nasıl Çalışıyor?</h3>
+                            <div class="space-y-3 text-gray-300">
+                                <p>1. <strong>Veri:</strong> 26 gök cisminin bilgilerini bir listede sakladık (Mars, Jüpiter, Andromeda gibi).</p>
+                                <p>2. <strong>Çarkıfelek:</strong> Rastgele bir gök cismi seçmek için çarkıfelek animasyonu yaptık.</p>
+                                <p>3. <strong>Quiz:</strong> Seçilen gök cisminin uzaklığını tahmin etmeniz için 4 seçenek gösteriyoruz.</p>
+                                <p>4. <strong>Sonuç:</strong> Cevabınızı kontrol edip, detaylı bilgileri gösteriyoruz.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-800 p-5 rounded-xl border border-indigo-500">
+                            <h3 class="text-xl font-bold text-yellow-400 mb-3">🌟 Öğrendiklerimiz</h3>
+                            <ul class="text-gray-300 space-y-2 list-disc list-inside">
+                                <li>HTML ile web sayfası yapısı kurmayı öğrendik</li>
+                                <li>CSS ile güzel tasarımlar yapmayı öğrendik</li>
+                                <li>JavaScript ile interaktif oyunlar yapmayı öğrendik</li>
+                                <li>Matematik hesaplamaları yapmayı öğrendik</li>
+                                <li>GitHub'da proje paylaşmayı öğrendik</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button onclick="showScreen('welcome')" class="btn-primary mt-8 text-sm px-4 py-2">
+                        ↩️ Ana Sayfaya Dön
+                    </button>
                 </div>
             `;
             document.getElementById('screen-content').innerHTML = html;
@@ -518,7 +582,7 @@
                     </div>
 
                     <button onclick="showScreen('welcome')" class="btn-primary bg-indigo-600 hover:bg-indigo-700 mt-8">
-                        ↩️ Ana Menüye Dön
+                        ↩️ Ana Sayfaya Dön
                     </button>
                 </div>
             `;
@@ -715,6 +779,9 @@
                     break;
                 case 'game':
                     renderGameScreen();
+                    break;
+                case 'about':
+                    renderAboutScreen();
                     break;
                 case 'result':
                     // Bu fonksiyon checkAnswer tarafından çağrılmalı, doğrudan değil
