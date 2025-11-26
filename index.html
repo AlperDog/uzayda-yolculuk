@@ -594,6 +594,23 @@
         // --- Oyun Akışı ve Mantığı ---
 
         /**
+         * Oyun ekranından ayrılırken aktif çark/zamanlayıcıları temizler.
+         * Böylece başka ekrana geçildiğinde, eski ekranın DOM elemanlarına
+         * erişmeye çalışan zamanlayıcılar hata üretmez.
+         */
+        function cleanupWheelAndQuizTimers() {
+            if (gameState.wheelInterval) {
+                clearInterval(gameState.wheelInterval);
+                gameState.wheelInterval = null;
+            }
+            if (gameState.wheelTimeout) {
+                clearTimeout(gameState.wheelTimeout);
+                gameState.wheelTimeout = null;
+            }
+            gameState.isWheelSpinning = false;
+        }
+
+        /**
          * Çarkıfelek animasyonunu başlatır
          */
         function startSpin() {
@@ -636,6 +653,12 @@
             clearInterval(gameState.wheelInterval);
             clearTimeout(gameState.wheelTimeout);
             
+            // Eğer kullanıcı oyun ekranından ayrıldıysa, DOM elemanları artık yoktur.
+            // Bu durumda seçim ve quiz hazırlama işlemlerini yapmadan güvenli şekilde çık.
+            if (gameState.currentScreen !== 'game') {
+                return;
+            }
+
             const randomIndex = Math.floor(Math.random() * CELESTIAL_OBJECTS.length);
             const selectedObject = CELESTIAL_OBJECTS[randomIndex];
             gameState.currentObject = selectedObject;
@@ -643,10 +666,15 @@
             gameState.isWheelSpinning = false;
 
             const display = document.getElementById('spinner-display');
+            const startSpinBtn = document.getElementById('start-spin-btn');
+
+            // Gerekli DOM elemanları yoksa (örneğin başka ekrana geçildiyse) devam etme
+            if (!display || !startSpinBtn) {
+                return;
+            }
             display.innerHTML = `<span>${selectedObject.name}</span>`;
             display.style.backgroundImage = `url('${selectedObject.image}')`;
             
-            const startSpinBtn = document.getElementById('start-spin-btn');
             startSpinBtn.classList.add('hidden');
 
             // Trivia gösterme
@@ -773,6 +801,9 @@
         // --- Ana Yönlendirme Fonksiyonu ---
 
         window.showScreen = (screenName) => {
+            // Ekran değiştirirken önce oyunla ilgili zamanlayıcıları temizle
+            cleanupWheelAndQuizTimers();
+
             switch (screenName) {
                 case 'welcome':
                     renderWelcomeScreen();
